@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertProjectOwner, requireAuth } from "@/lib/auth";
 import { pb } from "@/lib/pocketbase";
 
 interface CreateChapterBody {
@@ -11,8 +12,13 @@ interface CreateChapterBody {
 
 export async function GET(request: Request) {
   try {
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId") || undefined;
+    if (!projectId) {
+      return NextResponse.json({ error: "缺少项目 ID" }, { status: 400 });
+    }
+    await assertProjectOwner(projectId, user.id);
     const chapters = await pb.listChapters(projectId);
 
     return NextResponse.json({ chapters });
@@ -25,9 +31,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as CreateChapterBody;
+    const user = await requireAuth(request);
     if (!body.projectId?.trim()) {
       return NextResponse.json({ error: "缺少项目 ID" }, { status: 400 });
     }
+    await assertProjectOwner(body.projectId, user.id);
 
     const title = body.title?.trim() || "未命名章节";
     const summary = body.summary?.trim() || "新建章节";

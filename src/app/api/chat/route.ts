@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 
 interface ChatMessage {
   role: "user" | "assistant";
@@ -106,6 +107,7 @@ function normalizePythonChatData(data: unknown) {
 
 export async function POST(request: Request) {
   try {
+    await requireAuth(request);
     const body = (await request.json()) as ChatRequestBody;
 
     if (!Array.isArray(body.messages) || body.messages.length === 0) {

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertProjectOwner, requireAuth } from "@/lib/auth";
 import { pb } from "@/lib/pocketbase";
 
 export async function PATCH(
@@ -6,9 +7,15 @@ export async function PATCH(
   props: { params: Promise<{ id: string }> }
 ) {
   try {
+    const user = await requireAuth(request);
     const params = await props.params;
     const id = params.id;
     const body = await request.json();
+    const existing = await pb.getChatSession(id);
+    if (!existing.projectId) {
+      return NextResponse.json({ error: "会话缺少项目归属" }, { status: 400 });
+    }
+    await assertProjectOwner(existing.projectId, user.id);
 
     const session = await pb.updateChatSession(id, body);
     return NextResponse.json({ session });

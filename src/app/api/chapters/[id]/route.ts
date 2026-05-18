@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertProjectOwner, requireAuth } from "@/lib/auth";
 import { pb } from "@/lib/pocketbase";
 
 interface UpdateChapterBody {
@@ -13,8 +14,14 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
+    const user = await requireAuth(request);
     const { id } = await params;
     const body = (await request.json()) as UpdateChapterBody;
+    const existing = await pb.getChapter(id);
+    if (!existing.projectId) {
+      return NextResponse.json({ error: "章节缺少项目归属" }, { status: 400 });
+    }
+    await assertProjectOwner(existing.projectId, user.id);
 
     const data: UpdateChapterBody = {};
 

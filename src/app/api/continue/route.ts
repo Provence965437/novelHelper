@@ -1,4 +1,5 @@
 import { pb } from "@/lib/pocketbase";
+import { assertProjectOwner, requireAuth } from "@/lib/auth";
 
 interface ContinueRequestBody {
   projectId?: string;
@@ -15,10 +16,12 @@ function truncateText(text: string, maxLength: number) {
 export async function POST(request: Request) {
   try {
     const body = (await request.json()) as ContinueRequestBody;
+    const user = await requireAuth(request);
 
     if (!body.projectId || !body.instruction?.trim()) {
       return Response.json({ error: "缺少项目或续写要求" }, { status: 400 });
     }
+    await assertProjectOwner(body.projectId, user.id);
 
     const [settings, chapters] = await Promise.all([
       pb.listSettings(body.projectId),

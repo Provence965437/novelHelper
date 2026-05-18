@@ -1,12 +1,14 @@
 import { NextResponse } from "next/server";
+import { requireAuth } from "@/lib/auth";
 import { pb } from "@/lib/pocketbase";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    let profiles = await pb.listProjectProfiles();
+    const user = await requireAuth(request);
+    let profiles = await pb.listProjectProfiles(user.id);
 
     if (profiles.length === 0) {
-      const profile = await pb.createProjectProfile({ title: "默认项目" });
+      const profile = await pb.createProjectProfile({ title: "默认项目", userId: user.id });
       profiles = [profile];
     }
 
@@ -22,11 +24,12 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
+    const user = await requireAuth(request);
     const body = await request.json();
     const title = typeof body.title === "string" && body.title.trim()
       ? body.title.trim()
       : "未命名项目";
-    const profile = await pb.createProjectProfile({ title });
+    const profile = await pb.createProjectProfile({ title, userId: user.id });
 
     return NextResponse.json({ profile }, { status: 201 });
   } catch (error) {
@@ -37,6 +40,7 @@ export async function POST(request: Request) {
 
 export async function PATCH(request: Request) {
   try {
+    const user = await requireAuth(request);
     const body = await request.json();
 
     if (typeof body.id !== "string" || !body.id.trim()) {
@@ -63,6 +67,11 @@ export async function PATCH(request: Request) {
 
     if (Object.keys(data).length === 0) {
       return NextResponse.json({ error: "没有可更新字段" }, { status: 400 });
+    }
+
+    const existing = await pb.getProjectProfileById(body.id);
+    if (existing.userId !== user.id) {
+      return NextResponse.json({ error: "无权修改该项目" }, { status: 403 });
     }
 
     const profile = await pb.updateProjectProfile(body.id, data);

@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { assertProjectOwner, requireAuth } from "@/lib/auth";
 import { extractSettings } from "@/services/deepseek";
 import { pb } from "@/lib/pocketbase";
 
 export async function POST(request: Request) {
   try {
     const { text, projectId } = await request.json();
+    const user = await requireAuth(request);
 
     if (!text || typeof text !== "string" || typeof projectId !== "string" || !projectId.trim()) {
       return NextResponse.json(
@@ -12,6 +14,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+    await assertProjectOwner(projectId, user.id);
 
     // 1. 调用 DeepSeek 提取设定
     const extractedSettings = await extractSettings(text);
@@ -44,8 +47,13 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   try {
+    const user = await requireAuth(request);
     const { searchParams } = new URL(request.url);
     const projectId = searchParams.get("projectId") || undefined;
+    if (!projectId) {
+      return NextResponse.json({ error: "缺少项目 ID" }, { status: 400 });
+    }
+    await assertProjectOwner(projectId, user.id);
     const settings = await pb.listSettings(projectId);
     return NextResponse.json({ settings });
   } catch (error) {

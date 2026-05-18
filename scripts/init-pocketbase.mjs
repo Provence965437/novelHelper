@@ -82,6 +82,17 @@ function autodateField(name, onCreate, onUpdate) {
 
 const collections = [
   {
+    name: "app_users",
+    fields: [
+      textField("email", true),
+      textField("passwordHash", true),
+      textField("displayName"),
+      autodateField("created", true, false),
+      autodateField("updated", true, true),
+    ],
+    indexes: ["CREATE UNIQUE INDEX idx_app_users_email ON app_users (email)"],
+  },
+  {
     name: "chapters",
     fields: [
       textField("projectId"),
@@ -108,6 +119,7 @@ const collections = [
   {
     name: "project_profiles",
     fields: [
+      textField("userId"),
       textField("title"),
       textField("genre"),
       textField("tone"),

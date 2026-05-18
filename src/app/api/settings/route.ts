@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { assertProjectOwner, requireAuth } from "@/lib/auth";
 import { pb, PbStorySetting } from "@/lib/pocketbase";
 
 const settingTypes = new Set(["STYLE", "PERSON", "WORLD", "LOCATION"]);
@@ -6,6 +7,7 @@ const settingTypes = new Set(["STYLE", "PERSON", "WORLD", "LOCATION"]);
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    const user = await requireAuth(request);
 
     if (
       !settingTypes.has(body.type) ||
@@ -16,6 +18,7 @@ export async function POST(request: Request) {
     ) {
       return NextResponse.json({ error: "无效的设定内容" }, { status: 400 });
     }
+    await assertProjectOwner(body.projectId, user.id);
 
     const setting = await pb.createSetting({
       projectId: body.projectId,

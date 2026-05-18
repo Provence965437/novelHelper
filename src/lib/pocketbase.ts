@@ -59,6 +59,7 @@ export interface PbStorySetting {
 
 export interface PbProjectProfile {
   id: string;
+  userId?: string;
   title?: string;
   genre?: string;
   tone?: string;
@@ -101,6 +102,17 @@ export interface PbChatSession {
   updated: string;
 }
 
+export interface PbAppUser {
+  id: string;
+  email: string;
+  passwordHash: string;
+  displayName?: string;
+  createdAt: string;
+  updatedAt: string;
+  created: string;
+  updated: string;
+}
+
 function withTimestamps<T extends { created?: string; updated?: string }>(record: T) {
   return {
     ...record,
@@ -110,6 +122,29 @@ function withTimestamps<T extends { created?: string; updated?: string }>(record
 }
 
 export const pb = {
+  async findUserByEmail(email: string) {
+    const result = await pbRequest<PocketBaseListResponse<PbAppUser>>(
+      `/api/collections/app_users/records?perPage=1&filter=email="${encodeFilterValue(email.toLowerCase())}"`,
+    );
+
+    return result.items[0] ? withTimestamps(result.items[0]) : null;
+  },
+
+  async getUser(id: string) {
+    return pbRequest<PbAppUser>(`/api/collections/app_users/records/${id}`).then(withTimestamps);
+  },
+
+  createUser(data: Pick<PbAppUser, "email" | "passwordHash"> & { displayName?: string }) {
+    return pbRequest<PbAppUser>("/api/collections/app_users/records", {
+      method: "POST",
+      body: JSON.stringify({
+        email: data.email.toLowerCase(),
+        passwordHash: data.passwordHash,
+        displayName: data.displayName ?? "",
+      }),
+    }).then(withTimestamps);
+  },
+
   listChapters(projectId?: string) {
     const filter = projectId ? `&filter=projectId="${encodeFilterValue(projectId)}"` : "";
     return pbRequest<PocketBaseListResponse<PbChapter>>(
@@ -122,6 +157,10 @@ export const pb = {
       method: "POST",
       body: JSON.stringify(data),
     }).then(withTimestamps);
+  },
+
+  getChapter(id: string) {
+    return pbRequest<PbChapter>(`/api/collections/chapters/records/${id}`).then(withTimestamps);
   },
 
   updateChapter(id: string, data: Partial<Pick<PbChapter, "title" | "summary" | "content" | "status">>) {
@@ -145,10 +184,15 @@ export const pb = {
     }).then(withTimestamps);
   },
 
-  listProjectProfiles() {
+  listProjectProfiles(userId?: string) {
+    const filter = userId ? `&filter=userId="${encodeFilterValue(userId)}"` : "";
     return pbRequest<PocketBaseListResponse<PbProjectProfile>>(
-      "/api/collections/project_profiles/records?sort=-updated&perPage=200",
+      `/api/collections/project_profiles/records?sort=-updated&perPage=200${filter}`,
     ).then((result) => result.items.map(withTimestamps));
+  },
+
+  getProjectProfileById(id: string) {
+    return pbRequest<PbProjectProfile>(`/api/collections/project_profiles/records/${id}`).then(withTimestamps);
   },
 
   async getProjectProfile() {
@@ -159,7 +203,7 @@ export const pb = {
     return result.items[0] ? withTimestamps(result.items[0]) : null;
   },
 
-  createProjectProfile(data?: Partial<Pick<PbProjectProfile, "title" | "genre" | "tone" | "audience">>) {
+  createProjectProfile(data?: Partial<Pick<PbProjectProfile, "title" | "genre" | "tone" | "audience" | "userId">>) {
     return pbRequest<PbProjectProfile>("/api/collections/project_profiles/records", {
       method: "POST",
       body: JSON.stringify({
@@ -167,6 +211,7 @@ export const pb = {
         genre: data?.genre,
         tone: data?.tone,
         audience: data?.audience,
+        userId: data?.userId,
         currentStage: "STYLE",
         initialized: false,
       }),
@@ -209,6 +254,10 @@ export const pb = {
       method: "POST",
       body: JSON.stringify(data),
     }).then(withTimestamps);
+  },
+
+  getChatSession(id: string) {
+    return pbRequest<PbChatSession>(`/api/collections/chat_sessions/records/${id}`).then(withTimestamps);
   },
 
   updateChatSession(id: string, data: Partial<Pick<PbChatSession, "title" | "mode" | "messages">>) {
