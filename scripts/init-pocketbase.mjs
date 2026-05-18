@@ -1,3 +1,7 @@
+import { config } from "dotenv";
+
+config();
+
 const baseUrl = process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090";
 const email = process.env.POCKETBASE_ADMIN_EMAIL ?? "admin@novelhelper.local";
 const password = process.env.POCKETBASE_ADMIN_PASSWORD ?? "novelhelper-local-password";
@@ -21,6 +25,7 @@ async function request(path, init = {}) {
 }
 
 async function auth() {
+  const errors = [];
   const authEndpoints = [
     "/api/collections/_superusers/auth-with-password",
     "/api/admins/auth-with-password",
@@ -36,12 +41,13 @@ async function auth() {
         }),
       });
       return data.token;
-    } catch {
+    } catch (error) {
+      errors.push(`${endpoint}: ${error instanceof Error ? error.message : String(error)}`);
       // Try the next PocketBase auth endpoint variant.
     }
   }
 
-  throw new Error("Unable to authenticate PocketBase admin. Create the superuser first.");
+  throw new Error(`Unable to authenticate PocketBase admin at ${baseUrl} with ${email}. ${errors.join(" | ")}`);
 }
 
 function textField(name, required = false) {
