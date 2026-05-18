@@ -1,0 +1,12 @@
+
+> temp-app@0.1.0 pocketbase
+> ./tools/pocketbase/pocketbase serve --dir ./pb_data
+
+2026/05/14 16:28:42 Server started at http://127.0.0.1:8090
+├─ REST API:  http://127.0.0.1:8090/api/
+└─ Dashboard: http://127.0.0.1:8090/_/
+
+(!) Launch the URL below in the browser if it hasn't been open already to create your first superuser account:
+http://127.0.0.1:8090/_/#/pbinstall/eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJjb2xsZWN0aW9uSWQiOiJwYmNfMzE0MjYzNTgyMyIsImV4cCI6MTc3ODc0OTEyMiwiaWQiOiJ0eDU3cnQwNzRlZHNhYngiLCJyZWZyZXNoYWJsZSI6ZmFsc2UsInR5cGUiOiJhdXRoIn0.7Z4JuWhpNSLO_YNYBL38G40in_MtWR1YRoH0o7NBd9w
+(you can also create your first superuser by running: ./tools/pocketbase/pocketbase superuser upsert EMAIL PASS)
+

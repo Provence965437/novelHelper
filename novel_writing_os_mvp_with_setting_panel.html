@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>小说写作OS MVP</title>
+<style>
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  display: flex;
+  height: 100vh;
+  background: #111;
+  color: #eee;
+}
+
+/* 左侧设定面板 */
+#left {
+  width: 260px;
+  background: #1a1a1a;
+  border-right: 1px solid #333;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.section {
+  margin-bottom: 12px;
+}
+
+.section h3 {
+  font-size: 14px;
+  cursor: pointer;
+  margin: 0;
+  padding: 6px;
+  background: #222;
+  border-radius: 6px;
+}
+
+.section-content {
+  padding: 6px;
+  display: none;
+}
+
+.section.open .section-content {
+  display: block;
+}
+
+/* 中间写作区 */
+#center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+#editor {
+  flex: 1;
+  padding: 20px;
+  font-size: 16px;
+  line-height: 1.6;
+  background: #121212;
+  border: none;
+  outline: none;
+  color: #eee;
+}
+
+/* 右侧AI上下文 */
+#right {
+  width: 300px;
+  background: #1a1a1a;
+  border-left: 1px solid #333;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.card {
+  background: #222;
+  padding: 10px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+}
+
+.warn {
+  color: #ff6b6b;
+}
+
+small {
+  color: #aaa;
+}
+</style>
+</head>
+<body>
+
+<!-- 左侧设定 -->
+<div id="left">
+
+  <div class="section open">
+    <h3 onclick="toggle(this)">📚 世界观</h3>
+    <div class="section-content">
+      时间回溯不可改变关键节点<br>
+      灵气等级体系存在上限
+    </div>
+  </div>
+
+  <div class="section">
+    <h3 onclick="toggle(this)">👤 人物</h3>
+    <div class="section-content">
+      <b>林夜</b><br>
+      性格：冷静 / 偏执<br>
+      能力：时间回溯
+    </div>
+  </div>
+
+  <div class="section">
+    <h3 onclick="toggle(this)">📖 剧情线</h3>
+    <div class="section-content">
+      主线：复仇<br>
+      暗线：身份之谜
+    </div>
+  </div>
+
+</div>
+
+<!-- 中间写作 -->
+<div id="center">
+  <textarea id="editor" placeholder="开始写你的小说..."></textarea>
+</div>
+
+<!-- 右侧AI上下文 -->
+<div id="right">
+
+  <div class="card">
+    <b>📌 当前人物状态</b><br>
+    林夜<br>
+    <small>情绪：紧张 | 目标：逃生</small>
+  </div>
+
+  <div class="card">
+    <b>📌 触发设定</b><br>
+    时间回溯规则生效
+  </div>
+
+  <div class="card warn">
+    ⚠ 行为可能不符合“冷静”性格
+  </div>
+
+</div>
+
+<script>
+function toggle(el) {
+  const section = el.parentElement;
+  section.classList.toggle("open");
+}
+</script>
+
+</body>
+</html>
