@@ -6,7 +6,7 @@
     "dev": "node scripts/dev-next.mjs",
     "backend": "cd python_backend && ./venv/bin/uvicorn main:app --host 127.0.0.1 --port 8001",
     "build": "next build",
-    "start": "next start",
+    "start": "NEXT_COMMAND=start node scripts/dev-next.mjs",
     "lint": "eslint",
     "pocketbase": "./tools/pocketbase/pocketbase serve --dir ./pb_data",
     "pocketbase:init": "node scripts/init-pocketbase.mjs"

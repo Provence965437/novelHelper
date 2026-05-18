@@ -5,8 +5,9 @@ config();
 
 const port = process.env.FRONTEND_PORT || process.env.PORT || "3000";
 const nextBin = "./node_modules/.bin/next";
+const command = process.env.NEXT_COMMAND || "dev";
 
-const child = spawn(nextBin, ["dev", "-p", port], {
+const child = spawn(nextBin, [command, "-p", port], {
   stdio: "inherit",
   env: {
     ...process.env,
