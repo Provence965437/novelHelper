@@ -49,7 +49,7 @@ export default function LandingPage() {
       <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-6 py-6">
         <header className="flex items-center justify-between">
           <Link href="/" className="group">
-            <div className="text-lg font-semibold text-white">Novel Helper</div>
+            <div className="text-lg font-semibold text-white">endlesshelf</div>
             <div className="text-xs text-gray-500 transition group-hover:text-gray-400">AI 小说创作工作台</div>
           </Link>
 
@@ -109,7 +109,7 @@ export default function LandingPage() {
               从灵感到章节，把创作过程组织成稳定的项目。
             </h1>
             <p className="mt-5 max-w-2xl text-base leading-8 text-gray-300">
-              Novel Helper 面向需要持续产出的小说作者：先用 AI 多轮打磨设定，再把成果落到项目档案中，最后在正文编辑器里按上下文续写。
+              endlesshelf 面向需要持续产出的小说作者：先用 AI 多轮打磨设定，再把成果落到项目档案中，最后在正文编辑器里按上下文续写。
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link

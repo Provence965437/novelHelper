@@ -52,7 +52,7 @@ export default function LoginPage() {
     <main className="flex min-h-screen items-center justify-center bg-[#0f0f0f] px-6 text-gray-100">
       <div className="w-full max-w-sm">
         <Link href="/" className="mb-8 block text-center">
-          <div className="text-xl font-semibold text-white">Novel Helper</div>
+          <div className="text-xl font-semibold text-white">endlesshelf</div>
           <div className="mt-1 text-xs text-gray-500">AI 小说创作工作台</div>
         </Link>
 

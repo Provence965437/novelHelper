@@ -1166,7 +1166,7 @@ ${activeSetting.description || "暂无描述"}`;
   if (!authChecked) {
     return (
       <div className="flex h-screen items-center justify-center bg-[#101010] text-sm text-gray-400">
-        正在进入 Novel Helper...
+        正在进入 endlesshelf...
       </div>
     );
   }

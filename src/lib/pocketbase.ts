@@ -1,6 +1,9 @@
 type RecordData = Record<string, unknown>;
 
 const pocketBaseUrl = process.env.POCKETBASE_URL ?? "http://127.0.0.1:8090";
+const pocketBaseAdminEmail = process.env.POCKETBASE_ADMIN_EMAIL ?? "admin@novelhelper.local";
+const pocketBaseAdminPassword = process.env.POCKETBASE_ADMIN_PASSWORD ?? "novelhelper-local-password";
+let superuserTokenCache: { token: string; expiresAt: number } | null = null;
 
 interface PocketBaseListResponse<T> {
   items: T[];
@@ -29,6 +32,47 @@ async function pbRequest<T>(path: string, init?: RequestInit): Promise<T> {
 
 function encodeFilterValue(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
+}
+
+function filterParam(expression: string) {
+  return `filter=${encodeURIComponent(expression)}`;
+}
+
+async function getSuperuserToken() {
+  if (superuserTokenCache && superuserTokenCache.expiresAt > Date.now() + 60_000) {
+    return superuserTokenCache.token;
+  }
+
+  const authEndpoints = [
+    "/api/collections/_superusers/auth-with-password",
+    "/api/admins/auth-with-password",
+  ];
+
+  for (const endpoint of authEndpoints) {
+    try {
+      const data = await pbRequest<{ token: string }>(endpoint, {
+        method: "POST",
+        body: JSON.stringify({
+          identity: pocketBaseAdminEmail,
+          password: pocketBaseAdminPassword,
+        }),
+      });
+      superuserTokenCache = {
+        token: data.token,
+        expiresAt: Date.now() + 1000 * 60 * 30,
+      };
+      return data.token;
+    } catch {
+      // Try the other PocketBase auth endpoint variant.
+    }
+  }
+
+  throw new Error("Unable to authenticate PocketBase superuser");
+}
+
+async function superuserHeaders() {
+  const token = await getSuperuserToken();
+  return { Authorization: `Bearer ${token}` };
 }
 
 export interface PbChapter {
@@ -123,20 +167,25 @@ function withTimestamps<T extends { created?: string; updated?: string }>(record
 
 export const pb = {
   async findUserByEmail(email: string) {
+    const filter = filterParam(`email="${encodeFilterValue(email.toLowerCase())}"`);
     const result = await pbRequest<PocketBaseListResponse<PbAppUser>>(
-      `/api/collections/app_users/records?perPage=1&filter=email="${encodeFilterValue(email.toLowerCase())}"`,
+      `/api/collections/app_users/records?perPage=1&${filter}`,
+      { headers: await superuserHeaders() },
     );
 
     return result.items[0] ? withTimestamps(result.items[0]) : null;
   },
 
   async getUser(id: string) {
-    return pbRequest<PbAppUser>(`/api/collections/app_users/records/${id}`).then(withTimestamps);
+    return pbRequest<PbAppUser>(`/api/collections/app_users/records/${id}`, {
+      headers: await superuserHeaders(),
+    }).then(withTimestamps);
   },
 
-  createUser(data: Pick<PbAppUser, "email" | "passwordHash"> & { displayName?: string }) {
+  async createUser(data: Pick<PbAppUser, "email" | "passwordHash"> & { displayName?: string }) {
     return pbRequest<PbAppUser>("/api/collections/app_users/records", {
       method: "POST",
+      headers: await superuserHeaders(),
       body: JSON.stringify({
         email: data.email.toLowerCase(),
         passwordHash: data.passwordHash,
@@ -146,7 +195,7 @@ export const pb = {
   },
 
   listChapters(projectId?: string) {
-    const filter = projectId ? `&filter=projectId="${encodeFilterValue(projectId)}"` : "";
+    const filter = projectId ? `&${filterParam(`projectId="${encodeFilterValue(projectId)}"`)}` : "";
     return pbRequest<PocketBaseListResponse<PbChapter>>(
       `/api/collections/chapters/records?sort=created&perPage=200${filter}`,
     ).then((result) => result.items.map(withTimestamps));
@@ -171,7 +220,7 @@ export const pb = {
   },
 
   listSettings(projectId?: string) {
-    const filter = projectId ? `&filter=projectId="${encodeFilterValue(projectId)}"` : "";
+    const filter = projectId ? `&${filterParam(`projectId="${encodeFilterValue(projectId)}"`)}` : "";
     return pbRequest<PocketBaseListResponse<PbStorySetting>>(
       `/api/collections/story_settings/records?sort=-created&perPage=200${filter}`,
     ).then((result) => result.items.map(withTimestamps));
@@ -185,7 +234,7 @@ export const pb = {
   },
 
   listProjectProfiles(userId?: string) {
-    const filter = userId ? `&filter=userId="${encodeFilterValue(userId)}"` : "";
+    const filter = userId ? `&${filterParam(`userId="${encodeFilterValue(userId)}"`)}` : "";
     return pbRequest<PocketBaseListResponse<PbProjectProfile>>(
       `/api/collections/project_profiles/records?sort=-updated&perPage=200${filter}`,
     ).then((result) => result.items.map(withTimestamps));
@@ -226,24 +275,30 @@ export const pb = {
   },
 
   listDraftSections(status?: "DRAFT" | "CONFIRMED", projectId?: string) {
-    const filter = status ? `&filter=status="${encodeFilterValue(status)}"` : "";
-    const projectFilter = projectId ? `${filter ? "%20%26%26%20" : "&filter="}projectId="${encodeFilterValue(projectId)}"` : "";
+    const expressions = [
+      status ? `status="${encodeFilterValue(status)}"` : "",
+      projectId ? `projectId="${encodeFilterValue(projectId)}"` : "",
+    ].filter(Boolean);
+    const filter = expressions.length > 0 ? `&${filterParam(expressions.join(" && "))}` : "";
     return pbRequest<PocketBaseListResponse<PbProjectDraftSection>>(
-      `/api/collections/project_draft_sections/records?sort=created&perPage=20${filter}${projectFilter}`,
+      `/api/collections/project_draft_sections/records?sort=created&perPage=20${filter}`,
     ).then((result) => result.items.map(withTimestamps));
   },
 
   async getDraftSection(stage: PbProjectDraftSection["stage"], projectId?: string) {
-    const projectFilter = projectId ? `%20%26%26%20projectId="${encodeFilterValue(projectId)}"` : "";
+    const expressions = [
+      `stage="${encodeFilterValue(stage)}"`,
+      projectId ? `projectId="${encodeFilterValue(projectId)}"` : "",
+    ].filter(Boolean);
     const result = await pbRequest<PocketBaseListResponse<PbProjectDraftSection>>(
-      `/api/collections/project_draft_sections/records?perPage=1&filter=stage="${encodeFilterValue(stage)}"${projectFilter}`,
+      `/api/collections/project_draft_sections/records?perPage=1&${filterParam(expressions.join(" && "))}`,
     );
 
     return result.items[0] ? withTimestamps(result.items[0]) : null;
   },
 
   listChatSessions(projectId?: string) {
-    const filter = projectId ? `&filter=projectId="${encodeFilterValue(projectId)}"` : "";
+    const filter = projectId ? `&${filterParam(`projectId="${encodeFilterValue(projectId)}"`)}` : "";
     return pbRequest<PocketBaseListResponse<PbChatSession>>(
       `/api/collections/chat_sessions/records?sort=-created&perPage=200${filter}`,
     ).then((result) => result.items.map(withTimestamps));

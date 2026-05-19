@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Novel Helper",
+  title: "endlesshelf",
   description: "小说辅助写作工作台，管理章节、设定与 AI 协作流程。",
 };
 

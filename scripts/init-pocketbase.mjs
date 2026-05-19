@@ -83,6 +83,11 @@ function autodateField(name, onCreate, onUpdate) {
 const collections = [
   {
     name: "app_users",
+    listRule: null,
+    viewRule: null,
+    createRule: null,
+    updateRule: null,
+    deleteRule: null,
     fields: [
       textField("email", true),
       textField("passwordHash", true),
@@ -170,11 +175,11 @@ async function upsertCollection(token, collection) {
   const body = {
     name: collection.name,
     type: "base",
-    listRule: "",
-    viewRule: "",
-    createRule: "",
-    updateRule: "",
-    deleteRule: "",
+    listRule: collection.listRule === undefined ? "" : collection.listRule,
+    viewRule: collection.viewRule === undefined ? "" : collection.viewRule,
+    createRule: collection.createRule === undefined ? "" : collection.createRule,
+    updateRule: collection.updateRule === undefined ? "" : collection.updateRule,
+    deleteRule: collection.deleteRule === undefined ? "" : collection.deleteRule,
     fields: collection.fields,
     indexes: collection.indexes ?? [],
   };
